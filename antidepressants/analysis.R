@@ -12,6 +12,7 @@ install.packages("mvnma")
 library(mvnma)
 library(tidyverse)
 library(mvtnorm)
+library(ggsci)
 
 
 #
@@ -90,28 +91,40 @@ outcomes <- c("Early_Response", "Early_Remission", "Adverse_events",
 # rho12, rho13, rho14, rho15, rho23, rho24, rho25, rho34, rho35, rho45 where 
 # 1: Early_Response, 2: Early_Remission, 3: Adverse Events,
 # 4: Loss to follow up, 5: Loss_to_follow_up_AE
-lb.rho <- c(0, -1, -1, -1, -1, -1, -1, 0, 0, 0)
-ub.rho <- c(1, 0, 0, 0, 0, 0, 0, 1, 1, 1)
+# lb.rho <- c(0, -1, -1, -1, -1, -1, -1, 0, 0, 0)
+# ub.rho <- c(1, 0, 0, 0, 0, 0, 0, 1, 1, 1)
 #
 # set.seed(1909)
-# # Fit the mvNMA(standard) model
-# mvNMA.standard<- mvnma(pw1, pw2, pw3, pw4, pw5,
+# # # Fit the mvNMA(standard) model
+# start <- Sys.time()
+# mvNMA.standard <- mvnma(pw1, pw2, pw3, pw4, pw5,
 #   lower.rho = lb.rho, upper.rho = ub.rho,
 #   reference.group = "Placebo",
-#   outclab = outcomes,
-#   n.iter = 60000, n.burnin = 15000)
-# # #
+#   outclab = outcomes)
+# end <- Sys.time()
+# # save system time
+# mvNMA.standard.systime <- round(as.numeric(difftime(end, start, units = "mins")),digits = 0)
+# # # #
 # saveRDS(mvNMA.standard,
 #   file = paste0(subdir, "results/mvNMA.standard.rds"))
-# # 
-# # Fit the mvNMA(DM) model
+# #
+# saveRDS(mvNMA.standard.systime, 
+#         file = paste0(subdir, "results/system.time.mvNMA.standard.rds"))
+# # # 
+# # # Fit the mvNMA(DM) model
+# start <- Sys.time()
 # mvNMA.DM <- mvnma(pw1, pw2, pw3, pw4, pw5,
 #   lower.rho = lb.rho, upper.rho = ub.rho,
 #   method = "DM", reference.group = "Placebo",
-#   outclab = outcomes,n.domain = 2, ## first two pairwise objects (pw1,pw2) related to one outcome domain (i.e. efficacy) and the rest in the other (i.e. safety)
-#   n.iter = 60000, n.burnin = 15000)
-# # # #
+#   outclab = outcomes,n.domain = 2) ## first two pairwise objects (pw1,pw2) related to one outcome domain (i.e. efficacy) and the rest in the other (i.e. safety)
+# end <- Sys.time()
+# # save system time
+# mvNMA.DM.systime <- round(as.numeric(difftime(end, start, units = "mins")),digits = 0)
+# # # # #
 # saveRDS(mvNMA.DM, file = paste0(subdir, "results/mvNMA.DM.rds"))
+# #
+# saveRDS(mvNMA.DM.systime, 
+#         file = paste0(subdir, "results/system.time.mvNMA.DM.rds"))
 #
 # Load results stored in "results" folder
 #
@@ -136,8 +149,7 @@ mcmc.DM <- as.mcmc(mvNMA.DM,drop.reference.group = TRUE)
 # Create plots
 library(coda)
 # mvNMA(standard)
-trace.standard <- "traceplot_mvNMA.standard.pdf"
-pdf(file = paste0(subdir, "figures/traceplot_mvNMA.standard.pdf.pdf"),width=11)
+pdf(file = paste0(subdir, "figures/traceplot_mvNMA.standard.pdf"),width=11)
 oldpar <- par(mfrow = c(4, 5))
 traceplot(mcmc.standard)
 dev.off()
@@ -160,7 +172,7 @@ type <- c("B","B","H","H","H")
 # Outcome-specific SUCRA values for mvNMA(standard)
 #
 ranks_standard_sucra <- mvrank(mvNMA.standard, small.values = sv)
-ranks_standard_sucra
+print(ranks_standard_sucra,digits = 2)
 
 # Outcome-specific median ranks for mvNMA(standard)
 #
@@ -170,7 +182,28 @@ ranks_standard_median
 
 # VIKOR based on mvNMA(standard) SUCRA
 #
-vikor(ranks_standard_sucra)
+vikor.mvnma.standard <- vikor(ranks_standard_sucra)
+print(vikor.mvnma.standard,digits = 2)
+
+# Sensitivity analysis over all possible values of variable v
+q.plot.mvnma.standard <- Q.plot(vikor.mvnma.standard)
+q.plot.mvnma.standard + scale_color_lancet()
+
+# Sensitivity analysis for outcome weights assume a total weight of 50% for efficacy and 50% for safety
+vikor.mvnma.standard.sens1 <- vikor(ranks_standard_sucra,weights = c(0.5/2,0.5/2,0.5/3,0.5/3,0.5/3))
+vikor.mvnma.standard.sens1
+
+# Sensitivity analysis over all possible values of variable v
+q.plot.mvnma.standard.sens1 <- Q.plot(vikor.mvnma.standard.sens1)
+q.plot.mvnma.standard.sens1+scale_color_lancet()
+
+# Sensitivity analysis for outcome weights assume a total weight of 60% for efficacy and 40% for safety
+vikor.mvnma.standard.sens2 <- vikor(ranks_standard_sucra,weights = c(0.6/2,0.6/2,0.4/3,0.4/3,0.4/3))
+vikor.mvnma.standard.sens2
+
+# Sensitivity analysis over all possible values of variable v
+q.plot.mvnma.standard.sens2 <- Q.plot(vikor.mvnma.standard.sens2)
+q.plot.mvnma.standard.sens2+scale_color_lancet()
 
 # Fuzzy VIKOR based on mvNMA(standard) median ranks
 #
@@ -179,7 +212,7 @@ vikor(ranks_standard_median)
 # Outcome-specific SUCRA values for mvNMA(DM)
 #
 ranks_DM_sucra <- mvrank(mvNMA.DM, small.values = sv)
-ranks_DM_sucra
+print(ranks_DM_sucra,digits = 2)
 
 # Outcome-specific median ranks for mvNMA(DM)
 #
@@ -188,19 +221,39 @@ ranks_DM_median
 
 # VIKOR based on mvNMA(DM) SUCRA
 #
-vikor(ranks_DM_sucra)
+vikor.mvnma.DM <- vikor(ranks_DM_sucra)
+print(vikor.mvnma.DM,digits = 2) 
+
+# Visualize the results over all possible values of variable v
+q.plot.mvnma.DM <- Q.plot(vikor.mvnma.DM,k=4)
+q.plot.mvnma.DM + scale_color_lancet()
+
+# Sensitivity analysis for outcome weights assume a total weight of 50% for efficacy and 50% for safety
+vikor.mvnma.DM.sens1 <- vikor(ranks_DM_sucra,weights = c(0.5/2,0.5/2,0.5/3,0.5/3,0.5/3))
+vikor.mvnma.DM.sens1
+
+# Sensitivity analysis over all possible values of variable v
+q.plot.mvnma.DM.sens1 <- Q.plot(vikor.mvnma.DM.sens1, k = 4)
+q.plot.mvnma.DM.sens1+scale_color_lancet()
+
+# Sensitivity analysis for outcome weights assume a total weight of 70% for efficacy and 30% for safety
+vikor.mvnma.DM.sens2 <- vikor(ranks_DM_sucra,weights = c(0.6/2,0.6/2,0.4/3,0.4/3,0.4/3))
+vikor.mvnma.DM.sens2
+
+# Sensitivity analysis over all possible values of variable v
+q.plot.mvnma.DM.sens2 <- Q.plot(vikor.mvnma.DM.sens2, k = 4)
+q.plot.mvnma.DM.sens2+scale_color_lancet()
 
 # Fuzzy VIKOR
 #
 vikor(ranks_DM_median)
 
-
 #
 #
 # Network meta-analyses for each outcome separately
 #
-#
-
+# Count system time 
+start <- Sys.time()
 # Early Response
 #
 nma1 <- netmeta(pw1, reference.group = "Placebo", small.values = sv[1])
@@ -225,8 +278,12 @@ saveRDS(nma4, file = paste0(subdir, "results/nma4.rds"))
 #
 nma5 <- netmeta(pw5, reference.group = "Placebo", small.values = sv[5])
 saveRDS(nma5, file = paste0(subdir, "results/nma5.rds"))
-
-
+#
+end <- Sys.time()
+# save system time
+NMA.systime <- round(as.numeric(difftime(end, start, units = "mins")),digits = 0)
+saveRDS(NMA.systime,
+        file = paste0(subdir, "results/system.time.NMA.rds"))
 #
 #
 # Network graphs
@@ -288,23 +345,28 @@ dev.off()
 
 # Early Response
 #
-netrank(nma1)
+p.score1 <- netrank(nma1)
+print(p.score1,digits = 2) 
 
 # Early Remission
 #
-netrank(nma2)
+p.score2 <- netrank(nma2)
+print(p.score2,digits = 2) 
 
 # Adverse Events (AE)
 #
-netrank(nma3)
+p.score3 <- netrank(nma3)
+print(p.score3,digits = 2) 
 
 # Loss to follow up
 #
-netrank(nma4)
+p.score4 <- netrank(nma4)
+print(p.score4,digits = 2) 
 
 # Loss to follow up due to AE
 #
-netrank(nma5)
+p.score5 <- netrank(nma5)
+print(p.score5,digits = 2) 
 
 
 #
@@ -333,3 +395,10 @@ correlation <- m1
 # calculate mP-scores
 p_scores(list(nma1, nma2, nma3, nma4, nma5),
   CIV = c(0, 0, 0, 0, 0), type = type, correlation = correlation)
+
+# Apply VIKOR for outcome-specific rankings from NMA models
+
+po12345 <- netposet(p.score1, p.score2,p.score3,p.score4,p.score5, outcomes = outcomes)
+vikor.nma <- vikor(po12345)
+#
+print(vikor.nma,digits = 2) 
