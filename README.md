@@ -22,10 +22,6 @@ Not submitted.
 - R script *combine_plots.R* to combine figures - must be executed in main directory *mvnma_article*
 
 
-## Subdirectory *psoriasis_supplement*
-
-- R script and data set to calculate the area under the spie chart [(Daly et al., 2020)](https://pubmed.ncbi.nlm.nih.gov/33115431/)
-
 ## Subdirectory *funcs*
 
 - auxiliary R scripts
