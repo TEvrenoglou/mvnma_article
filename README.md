@@ -37,3 +37,7 @@ Not submitted.
 - File *sim_helpers.R* contain helpers functions used in the simulation.
 - Folder *results_ready* contains all simulation results stored in an .rds file 
 named *all_results_v2.rds*
+
+## File *sessionInfo*
+
+Contains the details of R package versions used to conduct the analysis and simulation study. 
